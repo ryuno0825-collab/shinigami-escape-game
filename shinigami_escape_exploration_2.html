@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>死神の学力監獄 — 校舎探索編</title>
+<style>
+:root{--ink:#edf2f6;--muted:#aab8c4;--gold:#e8c77b;--red:#d85b65;--panel:#101923ee}
+*{box-sizing:border-box} body{margin:0;background:#05090e;color:var(--ink);font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN",Meiryo,sans-serif}
+button{font:inherit;color:var(--ink);background:#1c2b38;border:1px solid #607180;border-radius:10px;padding:11px 14px;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#app{max-width:1000px;margin:auto;padding:12px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 2px 12px}
+h1{font-size:clamp(1.25rem,4vw,2rem);margin:0;letter-spacing:.08em}
+.hud{display:flex;gap:7px;flex-wrap:wrap}.pill{background:#111d28;border:1px solid #344655;border-radius:9px;padding:7px 10px;font-size:.86rem}
+#scene{height:min(58vh,510px);min-height:310px;position:relative;overflow:hidden;border:1px solid #52616d;border-radius:14px;background:linear-gradient(#101e2b,#25313a 48%,#080d13);perspective:700px;box-shadow:0 18px 50px #000b}
+#scene:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 35%,#c3d4df25,transparent 48%),linear-gradient(90deg,#02060bd9,transparent 24%,transparent 76%,#02060bd9);pointer-events:none;z-index:5}
+.ceiling{position:absolute;inset:0 0 50%;background:linear-gradient(#0b141e,#253440);clip-path:polygon(0 0,100% 0,75% 100%,25% 100%)}
+.floor{position:absolute;inset:52% 0 0;background:repeating-linear-gradient(90deg,#26313a 0 2px,#101820 2px 80px),linear-gradient(#26313a,#070b10);clip-path:polygon(25% 0,75% 0,100% 100%,0 100%)}
+.backwall{position:absolute;left:25%;right:25%;top:18%;height:48%;background:linear-gradient(90deg,#263541,#182630 50%,#263541);border:4px solid #101820;box-shadow:0 0 25px #000}
+.door{position:absolute;bottom:0;width:23%;height:88%;background:linear-gradient(90deg,#111a22,#38424a,#111820);border:6px ridge #68717a;box-shadow:0 0 22px #000;display:flex;align-items:center;justify-content:center;color:#e4d3a0;font-size:clamp(1.3rem,4vw,2rem);text-shadow:0 2px 5px #000}
+.door.left{left:8%}.door.center{left:38.5%;width:23%;height:100%}.door.right{right:8%}
+.door.locked:after{content:"🔒";font-size:1.3rem}
+.window{position:absolute;top:22%;width:15%;height:28%;border:7px solid #283640;background:linear-gradient(135deg,#172d3e,#70818a44);box-shadow:inset 0 0 20px #000}
+.window.a{left:5%}.window.b{right:5%}
+.lamp{position:absolute;top:12%;left:50%;width:75px;height:9px;transform:translateX(-50%);background:#d9e3e5;box-shadow:0 0 40px 18px #c3d9df55}
+.shadow{position:absolute;right:17%;bottom:14%;font-size:clamp(3rem,10vw,6rem);filter:drop-shadow(0 0 18px #d33b48);opacity:.85;animation:float 3s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-8px)}}
+#sceneName{position:absolute;z-index:7;top:12px;left:14px;background:#07111bd9;border:1px solid #53616d;border-radius:8px;padding:7px 11px;font-weight:700}
+#narration{position:absolute;z-index:7;left:12px;right:12px;bottom:12px;text-align:center;padding:10px;background:#05090ddd;border:1px solid #465561;border-radius:9px;line-height:1.5}
+#controls{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;margin-top:12px;align-items:stretch}
+#move{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#move button{min-height:48px;font-size:1.15rem}
+#actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+#map{display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:#0d1720;border:1px solid #344655;border-radius:10px;padding:10px;margin-top:10px;font-size:.85rem}
+.roomtag{padding:5px 8px;border-radius:7px;background:#1a2935}.roomtag.current{outline:2px solid var(--gold);color:var(--gold)}
+.panel{margin-top:12px;padding:16px;border-radius:12px;background:var(--panel);border:1px solid #435361}
+.panel h2{margin:0 0 8px;font-size:1.2rem}.muted{color:var(--muted);font-size:.9rem}
+#inventory{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}.item{background:#26323c;border:1px solid #63717b;padding:6px 9px;border-radius:7px;font-size:.85rem}
+#modal{position:fixed;inset:0;background:#000b;z-index:20;display:none;align-items:center;justify-content:center;padding:16px}
+#modal.show{display:flex}.dialog{width:min(560px,100%);background:#111c26;border:1px solid #81909a;border-radius:14px;padding:20px;box-shadow:0 20px 70px #000}
+.dialog h2{margin:0 0 10px}.dialog p{line-height:1.65}.choices{display:grid;gap:8px;margin-top:14px}.choices button{text-align:left}
+#feedback{min-height:25px;color:var(--gold);margin-top:10px}
+.hidden{display:none!important}
+#start{position:fixed;inset:0;z-index:30;background:radial-gradient(ellipse,#1c2b37,#030609 70%);display:flex;align-items:center;justify-content:center;padding:20px;text-align:center}
+.startbox{max-width:600px}.startbox h1{font-size:clamp(2rem,8vw,4rem);margin-bottom:12px}.startbox p{line-height:1.8;color:#c4ced6}
+.primary{background:#702b36;border-color:#c45a66;font-weight:700}
+#end{display:none;position:fixed;inset:0;z-index:40;background:#030609ed;align-items:center;justify-content:center;padding:20px;text-align:center}
+#end.show{display:flex}
+
+/* Death sequence: dramatic, non-graphic screen effect */
+#deathScene{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;overflow:hidden;background:#020307;text-align:center;padding:22px}
+#deathScene.show{display:flex;animation:deathFade .55s ease-out both}
+#deathScene .deathFog{position:absolute;inset:-30%;background:radial-gradient(ellipse at center,#5b101b55,transparent 55%);animation:fogPulse 1.2s ease-in-out infinite alternate}
+#deathScene .deathFigure{position:relative;font-size:clamp(7rem,35vw,16rem);line-height:1;color:#090b10;text-shadow:0 0 12px #d21e38,0 0 38px #8d1028;transform:scale(.25);animation:reaperRush 1.65s cubic-bezier(.2,.8,.2,1) forwards}
+#deathScene .deathText{position:absolute;left:10px;right:10px;bottom:12%;font-size:clamp(1.2rem,5vw,2.1rem);font-weight:900;letter-spacing:.12em;color:#f4dfe2;text-shadow:0 2px 14px #e0002a;opacity:0;animation:textAppear .5s 1.25s forwards}
+#deathScene .deathSub{display:block;font-size:.8rem;letter-spacing:.08em;color:#c8aeb4;margin-top:12px}
+#deathScene .deathFlash{position:absolute;inset:0;background:#8b071b;opacity:0;pointer-events:none;animation:warningFlash .22s 3}
+@keyframes deathFade{from{opacity:0}to{opacity:1}}
+@keyframes fogPulse{to{transform:scale(1.25);opacity:.35}}
+@keyframes reaperRush{0%{transform:scale(.15) translateY(20px);opacity:.2}45%{opacity:1}100%{transform:scale(1.25) translateY(0);opacity:1}}
+@keyframes textAppear{to{opacity:1}}
+@keyframes warningFlash{0%,100%{opacity:0}50%{opacity:.32}}
+#scene.danger1{box-shadow:inset 0 0 55px #8d253044,0 18px 50px #000b}
+#scene.danger2{animation:sceneShake .35s infinite;box-shadow:inset 0 0 90px #b20f2d88,0 18px 50px #000b}
+#reaper{transition:all .7s ease;filter:drop-shadow(0 0 18px #d33b48)}
+@keyframes sceneShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-2px)}75%{transform:translateX(2px)}}
+@media(max-width:620px){#controls{grid-template-columns:1fr}#actions{justify-content:center}#move{max-width:340px;margin:auto;width:100%}#scene{min-height:280px;height:43vh}.panel{padding:12px}}
+</style>
+</head>
+<body>
+<div id="start"><div class="startbox"><div style="letter-spacing:.3em;color:#aebdca">HORROR × STUDY × EXPLORATION</div><h1>死神の学力監獄</h1><p>目を覚ますと、そこは閉ざされた廃校。<br>教室や理科室を探索し、手がかりと鍵を集めて正面玄関を開けよう。<br>5教科の問題に挑戦。ミスは3回まで。</p><p class="muted">移動ボタンまたはキーボードの矢印キー / WASDで探索できます。</p><button class="primary" id="startBtn">探索を始める</button></div></div>
+<div id="app">
+<header><h1>死神の学力監獄</h1><div class="hud"><div class="pill">ミス <b id="miss">0 / 3</b></div><div class="pill">正解 <b id="score">0</b></div><div class="pill">所持品 <b id="itemCount">0</b></div></div></header>
+<div id="scene">
+<div class="ceiling"></div><div class="floor"></div><div class="backwall"></div>
+<div class="window a"></div><div class="window b"></div><div class="lamp"></div>
+<div class="door left" id="leftDoor">教室</div><div class="door center" id="centerDoor">出口</div><div class="door right" id="rightDoor">理科室</div>
+<div class="shadow" id="reaper">☠</div><div id="sceneName">1階・廊下</div><div id="narration">静まり返った廊下。どこかで床板がきしんだ。</div>
+</div>
+<div id="controls">
+<div>
+<div class="muted" style="text-align:center;margin-bottom:6px">タップして移動</div>
+<div id="move"><button data-move="left" aria-label="左へ移動">← 左</button><button data-move="up" aria-label="上へ移動">↑ 奥へ</button><button data-move="right" aria-label="右へ移動">右 →</button><button data-move="down" aria-label="下へ移動">手前 ↓</button><button data-move="interact" class="primary" style="grid-column:2">調べる</button></div>
+<div id="destinations" style="display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin-top:8px"></div>
+</div>
+<div id="actions"><button id="mapBtn">校内マップ</button><button id="inventoryBtn">持ち物</button><button id="hintBtn">ヒント</button></div>
+</div>
+<div id="map" class="hidden"></div>
+<section class="panel"><h2>探索メモ</h2><div id="log">廊下を調べて、教室への入口を探そう。</div><div id="inventory"></div></section>
+</div>
+<div id="modal"><div class="dialog"><h2 id="modalTitle"></h2><p id="modalText"></p><div id="modalChoices" class="choices"></div><div id="feedback"></div><button id="closeModal" class="hidden">閉じる</button></div></div>
+<div id="deathScene" aria-live="assertive"><div class="deathFog"></div><div class="deathFlash"></div><div><div class="deathFigure">☠</div><div class="deathText">見 つ け た …<span class="deathSub">THE REAPER HAS FOUND YOU</span></div></div></div>
+<div id="end"><div><h1 id="endTitle">脱出成功！</h1><p id="endText"></p><button class="primary" onclick="location.reload()">もう一度挑戦</button></div></div>
+<script>
+const rooms={
+ hall:{name:"1階・廊下",desc:"正面玄関、1年A組、理科室へ続く廊下。",exits:{left:"classroom",right:"science",up:"stairs"},look:"掲示板には「知識を集めた者だけが出口を開ける」と書かれている。"},
+ classroom:{name:"1年A組",desc:"机が整然と並ぶ教室。黒板に何か書かれている。",exits:{right:"hall"},look:"黒板の問題を解くと、古びた小さな鍵が手に入りそうだ。",quiz:"国語",item:"教室の小鍵"},
+ science:{name:"理科室",desc:"薬品棚と人体模型が並ぶ理科室。",exits:{left:"hall"},look:"実験台のノートに理科の問題が残されている。",quiz:"理科",item:"理科室の鍵"},
+ stairs:{name:"2階・階段",desc:"暗い階段。上から風が吹き下ろしてくる。",exits:{down:"hall",up:"library"},look:"壁に地図の切れ端が貼られている。"},
+ library:{name:"図書室",desc:"本棚が並ぶ静かな図書室。奥の机に封筒がある。",exits:{down:"stairs",right:"english"},look:"社会の本に挟まれた暗号メモを見つけた。",quiz:"社会",item:"暗号メモ"},
+ english:{name:"英語準備室",desc:"英語のポスターが貼られた小部屋。",exits:{left:"library"},look:"机の上に英語のカードが置かれている。",quiz:"英語",item:"英語のカード"}
+};
+const banks={
+"国語":[["「しかし」と同じような働きをする接続語は？",["だから","ところが","つまり","たとえば"],1,"「しかし」は逆接を表します。"],["「走る」の品詞は？",["名詞","形容詞","動詞","副詞"],2,"動作を表す「走る」は動詞です。"],["「山道を歩く」の文節の数は？",["1つ","2つ","3つ","4つ"],1,"「山道を／歩く」の2文節です。"],["「美しい」の品詞は？",["動詞","形容詞","名詞","助詞"],1,"物事の性質や状態を表す形容詞です。"],
+ ["「私は昨日、本を読んだ。」の述語は？",["私","昨日","本","読んだ"],3,"何をしたかを表す「読んだ」が述語です。"],
+ ["「静かだ」の品詞は？",["形容動詞","動詞","名詞","副詞"],0,"「静かだ」は形容動詞です。"],
+ ["「学校へ行く」の助詞は？",["学校","へ","行く","学校へ"],1,"「へ」は方向を表す助詞です。"],
+ ["「早く走る」の「早く」の品詞は？",["名詞","副詞","動詞","助詞"],1,"「早く」は動詞「走る」をくわしくする副詞です。"]],
+"理科":[["植物が光を受けて養分をつくるはたらきは？",["呼吸","消化","光合成","蒸発"],2,"光合成では光エネルギーを使って養分をつくります。"],["水が氷になる変化を何という？",["融解","凝固","蒸発","沸騰"],1,"液体が固体になる変化は凝固です。"],["地震のゆれを記録する装置は？",["温度計","地震計","顕微鏡","ばねばかり"],1,"地震計で地震のゆれを記録します。"],["音が伝わるために必要なものは？",["真空","物質","光","磁石"],1,"音は空気や水、固体などの物質を通して伝わります。"],
+ ["植物の根から吸収されるものは？",["酸素だけ","水や水にとけた養分","光","二酸化炭素"],1,"根は水や水にとけた養分を吸収します。"],
+ ["凸レンズで光が集まる点を何という？",["焦点","支点","作用点","中心点"],0,"光が集まる点は焦点です。"],
+ ["物体にはたらく地球の引力を何という？",["摩擦力","磁力","重力","弾性力"],2,"地球が物体を引く力を重力といいます。"],
+ ["水溶液で、とけている物質を何という？",["溶媒","溶質","沈殿","結晶"],1,"とけている物質が溶質、とかしている液体が溶媒です。"]],
+"社会":[["日本の標準時子午線が通る兵庫県の市は？",["神戸市","姫路市","明石市","西宮市"],2,"東経135度の子午線が通る明石市です。"],["世界で最も面積が大きい大陸は？",["アフリカ州","アジア州","ヨーロッパ州","南極大陸"],1,"面積が最も大きいのはアジア州です。"],["日本の都道府県の数は？",["43","47","50","都道府県はない"],1,"1都1道2府43県で合計47です。"],["鎌倉幕府を開いた人物は？",["織田信長","徳川家康","源頼朝","聖徳太子"],2,"源頼朝が鎌倉幕府を開きました。"],
+ ["日本で最も長い川は？",["利根川","信濃川","石狩川","最上川"],1,"日本で最も長い川は信濃川です。"],
+ ["赤道が通る大陸は？",["南極大陸","アフリカ大陸","ヨーロッパ大陸","北アメリカ大陸"],1,"赤道はアフリカ大陸も通っています。"],
+ ["聖徳太子が定めたとされる、役人の心構えを示すものは？",["十七条の憲法","大日本帝国憲法","五箇条の御誓文","武家諸法度"],0,"十七条の憲法です。"],
+ ["日本の国会は何院制？",["一院制","二院制","三院制","四院制"],1,"衆議院と参議院からなる二院制です。"]],
+"英語":[["「彼はサッカーをします」を表す文は？",["He play soccer.","He plays soccer.","He playing soccer.","He are soccer."],1,"主語がHeなので一般動詞にsがつきます。"],["“What time is it?” の意味は？",["何時ですか","どこですか","誰ですか","いくらですか"],0,"時刻をたずねる表現です。"],["「図書館」を英語でいうと？",["hospital","station","library","schoolbag"],2,"library は図書館です。"],["“I don't like milk.” の意味は？",["牛乳が好きです","牛乳が好きではありません","牛乳を飲みます","牛乳があります"],1,"don't like は「好きではない」です。"],
+ ["“How are you?” への自然な返事は？",["I'm fine, thank you.","I'm twelve years.","It's a pen.","At school."],0,"元気かどうかを聞かれたときの返事です。"],
+ ["“this” の複数形は？",["thes","these","those","that"],1,"this の複数形は these です。"],
+ ["「毎日」を表す英語は？",["yesterday","tomorrow","every day","sometimes"],2,"every day は「毎日」です。"],
+ ["“Does she play tennis?” の答えとして正しいものは？",["Yes, she do.","Yes, she does.","Yes, she is.","Yes, she playing."],1,"Does で聞かれた疑問文には does で答えます。"]]
+};
+// 問題は部屋ごとにシャッフルした山札から出題。山札が尽きるまで同じ問題は出ません。
+const questionDecks={};
+function shuffle(list){const a=[...list];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function drawQuestion(subject){if(!questionDecks[subject]||questionDecks[subject].length===0){questionDecks[subject]=shuffle(banks[subject]);}return questionDecks[subject].pop();}
+function randomizeChoices(q){const order=shuffle(q[1].map((_,i)=>i));return {question:q[0],choices:order.map(i=>q[1][i]),answer:order.indexOf(q[2]),explain:q[3]};}
+let room="hall",miss=0,score=0,items=[],cleared={},quizBusy=false,steps=0,gameEnded=false;
+const $=id=>document.getElementById(id);
+function log(s){$("log").textContent=s;$("narration").textContent=s}
+function update(){const r=rooms[room];$("sceneName").textContent=r.name;$("miss").textContent=miss+" / 3";$("score").textContent=score;$("itemCount").textContent=items.length;$("inventory").innerHTML=items.map(x=>'<span class="item">'+x+'</span>').join("");$("leftDoor").textContent=r.exits.left?rooms[r.exits.left].name:"壁";$("rightDoor").textContent=r.exits.right?rooms[r.exits.right].name:"壁";$("centerDoor").textContent=room==="hall"?"正面玄関":"調べる";$("leftDoor").classList.toggle("locked",!r.exits.left);$("rightDoor").classList.toggle("locked",!r.exits.right);$("reaper").style.opacity=String(.38+miss*.28);$("reaper").style.right=(17-Math.min(steps,10)*.7)+"%";$("scene").classList.toggle("danger1",miss===1);$("scene").classList.toggle("danger2",miss>=2);$("reaper").style.transform=miss===0?"scale(1)":miss===1?"scale(1.18)":"scale(1.38)";
+const dest=$("destinations");dest.innerHTML="";
+Object.entries(r.exits).forEach(([direction,id])=>{const b=document.createElement("button");b.textContent="➡ "+rooms[id].name;b.onclick=()=>move(direction);dest.appendChild(b)});}
+function move(dir){const dest=rooms[room].exits[dir];if(!dest){log("そちらへは進めない。");return}if(dest==="stairs"&& !cleared.classroom){log("教室の小鍵が必要だ。まず1年A組を調べよう。");return}room=dest;steps++;log(rooms[room].desc);update();if(room==="hall"&&items.includes("教室の小鍵")&&items.includes("理科室の鍵")&&items.includes("暗号メモ")&&items.includes("英語のカード"))log("必要な手がかりがそろった。正面玄関を調べよう。")}
+function interact(){if(room==="hall"){if(items.length>=4){showModal("正面玄関","集めた手がかりを使って、最後の暗号を解こう。",[{t:"出口の暗号に挑戦",f:finalQuiz}]);}else showModal("正面玄関","鍵と手がかりが足りない。校舎の各部屋を探索しよう。",[{t:"戻る",f:close}]);return}
+const r=rooms[room];if(r.quiz&&!cleared[room]){showQuiz(r.quiz,room);return}if(room==="stairs"&&!cleared.classroom){log("教室の小鍵が必要だ。");return}if(room==="library"&&!cleared.science){log("本棚の奥はまだ開かない。理科室の鍵が必要そうだ。");return}if(room==="english"&&!cleared.library){log("英語準備室の扉は固く閉ざされている。");return}if(r.item&&!items.includes(r.item)){items.push(r.item);cleared[room]=true;log(r.item+"を手に入れた。");update()}else{log(r.look||r.desc)}}
+function showModal(title,body,buttons){$("modalTitle").textContent=title;$("modalText").textContent=body;$("modalChoices").innerHTML="";$("feedback").textContent="";$("closeModal").classList.add("hidden");buttons.forEach(b=>{const el=document.createElement("button");el.textContent=b.t;el.onclick=b.f;$("modalChoices").append(el)});$("modal").classList.add("show")}
+function close(){$("modal").classList.remove("show")}
+function showQuiz(subject,roomId){
+ const raw=drawQuestion(subject),q=randomizeChoices(raw);
+ showModal(subject+"の謎",q.question,q.choices.map((a,i)=>({t:(i+1)+". "+a,f:()=>{
+  if(i===q.answer){score++;cleared[roomId]=true;const item=rooms[roomId].item;if(item&&!items.includes(item))items.push(item);$("feedback").textContent="正解！ "+q.explain+" "+item+"を入手！";$("feedback").style.color="#a7dfb4";update();$("modalChoices").innerHTML="";$("closeModal").classList.remove("hidden");$("closeModal").onclick=close;log(item+"を手に入れた。");}
+  else{registerMiss(q.explain);}
+ }})));
+}
+function registerMiss(explain){if(gameEnded)return;miss++;$("miss").textContent=miss+" / 3";update();if(miss>=3){close();gameOver();return;}$("feedback").textContent="不正解。 "+explain+"　死神の気配が強くなった……（残り"+(3-miss)+"回）";$("feedback").style.color="#ff9299";[...$("modalChoices").children].forEach(x=>x.disabled=true);$("closeModal").classList.remove("hidden");$("closeModal").onclick=close;}
+function finalQuiz(){
+ const pool=[
+ ["日本の都道府県の数は？",["43","47","50","52"],1,"日本には47都道府県があります。"],
+ ["英語で「図書館」はどれ？",["station","library","hospital","museum"],1,"library は図書館です。"],
+ ["(-6)+(+10) の答えは？",["-16","-4","4","16"],2,"正負の数の計算で答えは4です。"],
+ ["植物が光を受けて養分をつくるはたらきは？",["呼吸","光合成","蒸散","消化"],1,"光合成です。"],
+ ["「しかし」と同じ働きの接続語は？",["だから","ところが","つまり","例えば"],1,"逆接を表す「ところが」です。"]
+ ];
+ const q=randomizeChoices(drawFromFinal(pool));
+ showModal("最後の暗号",q.question,q.choices.map((a,i)=>({t:(i+1)+". "+a,f:()=>{if(i===q.answer){score++;close();win();}else{registerMiss(q.explain);}}})));
+}
+function drawFromFinal(pool){if(!window.finalDeck||!window.finalDeck.length)window.finalDeck=shuffle(pool);return window.finalDeck.pop();}
+function gameOver(){
+ if(gameEnded)return;gameEnded=true;close();$("deathScene").classList.add("show");$("narration").textContent="背後から、冷たい気配が迫る……。";
+ setTimeout(()=>{$("deathScene").classList.remove("show");$("endTitle").textContent="GAME OVER";$("endText").textContent="死神に見つかってしまった……。3回のミスで探索は終了。もう一度、校舎の謎に挑もう。";$("end").classList.add("show");},2900);
+}
+function win(){if(gameEnded)return;gameEnded=true;$("endTitle").textContent="脱出成功！";$("endText").textContent="校舎の謎を解き、正面玄関から脱出した！正解数："+score+"。";$("end").classList.add("show")}
+function hint(){const hints={hall:"1年A組と理科室で問題を解き、鍵を集めよう。",classroom:"黒板の国語問題に正解すると小鍵が手に入る。",science:"理科の問題に正解すると理科室の鍵が手に入る。",stairs:"階段を上がって図書室へ進もう。",library:"社会の問題を解いて暗号メモを手に入れよう。",english:"英語の問題に正解してカードを手に入れよう。"};log(hints[room])}
+$("startBtn").onclick=()=>$("start").classList.add("hidden");
+document.querySelectorAll("[data-move]").forEach(b=>b.onclick=()=>{const d=b.dataset.move;if(d==="interact")interact();else move(d)});
+$("leftDoor").onclick=()=>move("left");$("rightDoor").onclick=()=>move("right");$("centerDoor").onclick=interact;
+$("mapBtn").onclick=()=>{$("map").classList.toggle("hidden");$("map").innerHTML=Object.entries(rooms).map(([id,r])=>'<span class="roomtag '+(id===room?'current':'')+'">'+(cleared[id]?"✓ ":"")+r.name+'</span>').join("")};
+$("inventoryBtn").onclick=()=>showModal("持ち物",items.length?items.join(" / "):"まだ何も持っていない。",[{t:"閉じる",f:close}]);
+$("hintBtn").onclick=hint;$("closeModal").onclick=close;
+update();
+</script>
+</body></html>
